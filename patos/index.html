@@ -1599,7 +1599,7 @@ function buildGun(idx = 2) {
   if (!GUN_MAT) GUN_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.65, envMapIntensity: 0.9 });
   for (const w of DW.slice(1)) { const m = weaponModel(w.id); m.visible = false; g.add(m); g.bodies.push(m); }
   if (!HAND_GEO) {   const b = AS.bin.hand, [n, ni] = new Uint32Array(b, 0, 2), g = new THREE.BufferGeometry(); let o = 8; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b, o, n * 3), 3)); o += n * 12; g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(b, o, n * 4), 4, true)); o += n * 4; g.setAttribute('uv', new THREE.BufferAttribute(new Uint16Array(b, o, n * 2), 2, true)); o += n * 4; g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, o, ni), 1)); HAND_GEO = g;   const c = imgTex('hand'), m = imgTex('hand_n', { srgb: false }); c.flipY = m.flipY = false; HAND_MAT = new THREE.MeshStandardMaterial({ map: c, normalMap: m, roughness: 0.78, color: 0xffffff, side: THREE.DoubleSide }); }
-  { const h = new THREE.Mesh(HAND_GEO, HAND_MAT); if (idx === 1) h.scale.x = -1; h.position.set(0, -0.035, 0.005); g.add(h); }
+  { const h = new THREE.Mesh(HAND_GEO, HAND_MAT); if (idx === 1) h.scale.x = -1; h.position.set(0, -0.035, 0.005); g.add(h); g.handMesh = h; }
   g.userData = { muzzle, leds };
   g.muzzle = muzzle; g.leds = leds; g.baseZ = 0;
   return g;
@@ -2082,7 +2082,7 @@ function setupControllers() {
   [0, 1].forEach(i => {
     const c = renderer.xr.getController(i); rig.add(c);
     const h = makeHand(i, c, false); hands.push(h); if (i === 0) h0 = h; else h1 = h;
-    c.addEventListener('connected', e => { h.src = e.data; h.connected = true; h.gun.visible = !e.data.hand; });
+    c.addEventListener('connected', e => { h.src = e.data; h.connected = true; h.gun.visible = !e.data.hand; if (e.data.handedness !== 'none') h.gun.handMesh.scale.x = e.data.handedness === 'left' ? -1 : 1; });
     c.addEventListener('disconnected', () => { h.src = null; h.connected = false; h.gun.visible = false; h.trig = false; h.sq = false; });
     c.addEventListener('selectstart', () => {
       ensureAudio();

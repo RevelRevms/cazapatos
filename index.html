@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Juegos VR de Wilver</title>
-<meta name="description" content="Dos juegos de realidad virtual para Meta Quest 2 y escritorio: Muertos de la Calle 9 y Cacería del Pantano.">
+<meta name="description" content="Tres juegos de realidad virtual para Meta Quest 2 y escritorio: Muertos de la Calle 9, Cacería del Pantano y Laguna 8 Bits.">
 <meta name="theme-color" content="#0d0a0e">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -19,15 +19,15 @@ a.juego{position:relative;flex:1;min-height:420px;overflow:hidden;color:inherit;
 a.juego img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .8s cubic-bezier(.2,.8,.2,1)}
 a.juego::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(8,4,8,.92) 0%,rgba(8,4,8,.55) 32%,rgba(8,4,8,0) 62%)}
 .txt{position:relative;z-index:1;padding:28px;max-width:30rem}
-.txt h2{font-size:clamp(28px,3.6vw,50px);line-height:1.02;text-wrap:balance;text-shadow:0 3px 18px #000}
+.txt h2{font-size:clamp(26px,2.7vw,42px);line-height:1.02;text-wrap:balance;text-shadow:0 3px 18px #000}
 .txt p{margin:10px 0 18px;color:#e2d6ca}
 .ir{display:inline-block;font-family:Bungee,Impact,sans-serif;font-size:17px;padding:13px 26px;border-radius:6px;color:#fff}
-#z .ir{background:#c4281c}#p .ir{background:#f4a73c;color:#241202}
+#z .ir{background:#c4281c}#p .ir{background:#f4a73c;color:#241202}#r .ir{background:#1d7f74}
 a.juego:focus-visible{outline:4px solid #fff;outline-offset:-6px}
 @media (hover:hover){a.juego:hover{flex:1.35}a.juego:hover img{transform:scale(1.05)}}
 footer{padding:14px 28px;font-size:13px;color:#8f837b}
 footer a{color:#c9bbb0}
-@media (max-width:760px){main{flex-direction:column}a.juego{min-height:44vh}}
+@media (max-width:860px){main{flex-direction:column}a.juego{min-height:44vh}}
 @media (prefers-reduced-motion:reduce){a.juego,a.juego img{transition:none}}
 </style>
 </head>
@@ -36,6 +36,7 @@ footer a{color:#c9bbb0}
 <main>
   <a class="juego" id="z" href="zombies/index.html"><img src="img/zombies.webp" alt="Infectados avanzando por una calle mojada al atardecer"><div class="txt"><h2>Muertos de la Calle 9</h2><p>Resiste oleadas con un arma en cada mano, lanzallamas, granadas y molotov.</p><span class="ir">Jugar zombies</span></div></a>
   <a class="juego" id="p" href="patos/index.html"><img src="img/patos.webp" alt="Patos volando sobre un pantano al atardecer"><div class="txt"><h2>Cacería del Pantano</h2><p>Dos minutos, escopeta y misiles guiados. El Pato Rey llega al minuto.</p><span class="ir">Jugar patos</span></div></a>
+  <a class="juego" id="r" href="retro/index.html"><img src="img/retro.webp" alt="Sala retro con un televisor de tubo donde vuelan dos patos pixelados"><div class="txt"><h2>Laguna 8 Bits</h2><p>Tiro al pato como en las consolas de antes: tres tiros, diez patos y un sapo que se burla.</p><span class="ir">Jugar retro</span></div></a>
 </main>
 <footer>Modelos y texturas de terceros con licencia libre: <a href="CREDITOS.md">ver créditos</a></footer>
 </body>

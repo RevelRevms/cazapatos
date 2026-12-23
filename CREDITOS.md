@@ -7,6 +7,8 @@
 - **Ladrillo:** Godot Demo Projects, licencia MIT. https://github.com/godotengine/godot-demo-projects
 - **Motor 3D:** three.js r160, licencia MIT. https://threejs.org
 
+Laguna 8 Bits: gráficos, música y sonidos originales, generados por código.
+
 CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
 
 ## Licencia MIT (Rocketbox, Godot Demo Projects, three.js)

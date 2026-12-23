@@ -1712,7 +1712,7 @@ function updateInputs() {
 function setupControllers() {
   [0, 1].forEach(i => {
     const c = renderer.xr.getController(i); rig.add(c); const h = makeHand(i, c, false, 0); h.startWi = i === 0 ? 2 : 0; h.root.visible = false; hands.push(h); if (i === 0) h0 = h; else h1 = h;
-    c.addEventListener('connected', e => { h.src = e.data; h.connected = true; h.root.visible = true; h.prevOK = false; h.startWi = e.data.handedness === 'left' ? 0 : 2; if (S.state === 'menu') equip(h, h.startWi, true); });
+    c.addEventListener('connected', e => { h.src = e.data; h.connected = true; h.root.visible = true; h.prevOK = false; h.startWi = e.data.handedness === 'left' ? 0 : 2; if (e.data.handedness !== 'none') h.handMesh.scale.x = e.data.handedness === 'left' ? -1 : 1; if (S.state === 'menu') equip(h, h.startWi, true); });
     c.addEventListener('disconnected', () => { h.src = null; h.connected = false; h.root.visible = false; h.trig = false; h.laser.visible = h.dot.visible = false; if (h.flameOn) stopFlame(h); });
     c.addEventListener('selectstart', () => { ensureAudio(); if (S.state === 'menu' || S.state === 'over') { handPose(h); panelClick(h); } else { h.trig = !h.ignoreTrig; h.fresh = h.trig; } });
     c.addEventListener('selectend', () => { h.trig = false; h.ignoreTrig = false; h.fresh = false; });
