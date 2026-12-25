@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>MUERTOS DE LA CALLE 9 — VR Zombie Survival</title>
 <meta name="description" content="Supervivencia contra zombis en realidad virtual para Meta Quest 2: armas en ambas manos, lanzallamas, granadas, molotov, infectados especiales y oleadas.">
 <meta name="theme-color" content="#120807">
@@ -87,7 +87,7 @@
     <div class="best" id="ov-best"></div>
     <div class="row"><span id="vr-button-slot"></span><button id="desktop-start" class="btn alt" style="display:none">JUGAR EN ESCRITORIO</button></div>
     <div id="not-supported">Tu navegador no soporta WebXR. Puedes jugar en escritorio.</div>
-    <div class="note"><b>¿Portátil con trackpad?</b> Juega solo con teclado: WASD para moverte, flechas para apuntar, Enter para disparar y Espacio para el arsenal.<br><a href="../index.html" style="color:#f0a437;text-decoration:none">◀ Cambiar de juego</a><br>Meta Quest 2: abre esta página en el Navegador y pulsa “Entrar en RV”. Stick izquierdo = moverse · stick derecho = girar.</div>
+    <div class="note"><span class="tch"><b>En pantalla táctil:</b> pulgar izquierdo para moverte, derecho para apuntar. Mantén el botón rojo para disparar y arrástralo para seguir apuntando. Con el giroscopio también apuntas moviendo el teléfono.<br></span><span class="kb"><b>¿Portátil con trackpad?</b> Juega solo con teclado: WASD para moverte, flechas para apuntar, Enter para disparar y Espacio para el arsenal.<br></span><a href="../index.html" style="color:#f0a437;text-decoration:none">◀ Cambiar de juego</a><span class="kb"><br>Meta Quest 2: abre esta página en el Navegador y pulsa “Entrar en RV”. Stick izquierdo = moverse · stick derecho = girar.</span></div>
   </div>
 </div>
 <div id="overlay-gameover" class="overlay hidden">
@@ -313,7 +313,7 @@ function updateListener(cam) {
    RECURSOS — binarios y texturas incrustados en base64 (window.ASSETS)
    ========================================================================= */
 const AS = { bin: {}, img: {}, meta: null };
-const IS_QUEST = /Quest|OculusBrowser|Android|Mobile/i.test(navigator.userAgent);
+const IS_QUEST = /Quest|OculusBrowser|Android|Mobile|iPad/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);   // gafas, móviles y tabletas
 const HQ = { on: !IS_QUEST && !location.hash.includes('low') };       // calidad alta: sombras, reflejos y posproceso (PC)
 async function loadAssets(progress) {
   const A = window.ASSETS, names = Object.keys(A); let done = 0;
@@ -1167,6 +1167,7 @@ function equip(h, wi, silent) {
   h.wi = (wi + WEAPONS.length) % WEAPONS.length; h.models.forEach((m, i) => m.visible = i === h.wi && !h.grab); h.reloadT = 0; h.plate.key = ''; h.flameOn = false; if (!silent) { SFX.swap(h.m); h.swapT = 0.25; }
 }
 function haptic(h, strength, ms) {
+  if (h.desktop || h === deskHand) return buzz(strength, ms);
   try { const gp = h.src && h.src.gamepad; if (!gp) return; const act = gp.hapticActuators && gp.hapticActuators[0];
     if (act && act.pulse) act.pulse(strength, ms); else if (gp.vibrationActuator && gp.vibrationActuator.playEffect) gp.vibrationActuator.playEffect('dual-rumble', { duration: ms, strongMagnitude: strength, weakMagnitude: strength }); } catch (e) { /* extra */ }
 }
@@ -1498,7 +1499,7 @@ function updateDOMHUD(dt) {
   const h = deskHand, w = WEAPONS[h.wi];
   $('d-wname').textContent = h.grab ? THROW[h.grab].name : (h.reloadT > 0 ? 'RECARGANDO…' : w.name);
   $('d-ammo').textContent = w.flame ? Math.round(S.ammo.fuel) + ' COMB.' : h.mag[h.wi] + ' / ' + (w.ammo === 'pistol' ? '∞' : S.ammo[w.ammo]);
-  $('d-throw').textContent = THROW[S.thSel].name + ' x' + S.th[S.thSel] + ' · clic der. o F';
+  $('d-throw').textContent = THROW[S.thSel].name + ' x' + S.th[S.thSel] + (Touch.on ? '' : ' · clic der. o F');
 }
 
 /* ---------- paneles 3D apuntables (menú y fin de partida en VR) ---------- */
@@ -1586,7 +1587,7 @@ function drawWheel(snd) {
   wheel.items.forEach((it, i) => { const on = i === wheel.sel, a0 = (i - 0.5) * A + 0.018, a1 = (i + 0.5) * A - 0.018, Q = on ? R + 12 : R, [x, y] = P(i * A, (R + r) / 2), iw = Math.min(150, 900 / n + 22);
     s += `<path d="M${P(a0, r)}L${P(a0, Q)}A${Q} ${Q} 0 0 1 ${P(a1, Q)}L${P(a1, r)}A${r} ${r} 0 0 0 ${P(a0, r)}Z" fill="${on ? wheel.accent : 'rgba(14,14,17,.80)'}" fill-opacity="${on ? 0.88 : 1}" stroke="rgba(255,255,255,${on ? 0.9 : 0.14})" stroke-width="${on ? 2.5 : 1}"/><image href="${it.img}" x="${x - iw / 2}" y="${y - iw / 4 - 6}" width="${iw}" height="${iw / 2}" opacity="${it.empty ? 0.3 : 1}"/><text x="${x}" y="${+y + iw / 4 + 12}" text-anchor="middle" font-size="13" font-weight="700" fill="${on ? '#160c04' : it.empty ? '#ff7a5a' : '#d8d0c6'}">${it.count}</text>`; });
   const it = wheel.items[wheel.sel];
-  wheel.el.innerHTML = `<svg viewBox="-280 -280 560 560" style="width:min(82vh,82vw);font-family:Inter,system-ui,sans-serif"><circle r="${r - 8}" fill="rgba(10,10,13,.96)"/>${s}<text text-anchor="middle" y="-8" font-size="${it.name.length > 13 ? 17 : 21}" font-weight="800" fill="#fff">${it.name}</text><text text-anchor="middle" y="18" font-size="13" fill="#c8bfb4">${it.desc || ''}</text><text text-anchor="middle" y="44" font-size="11" fill="#8e867d">${wheel.sticky ? 'clic para elegir' : 'suelta para elegir'}</text></svg>`;
+  wheel.el.innerHTML = `<svg viewBox="-280 -280 560 560" style="width:min(82vh,82vw);font-family:Inter,system-ui,sans-serif"><circle r="${r - 8}" fill="rgba(10,10,13,.96)"/>${s}<text text-anchor="middle" y="-8" font-size="${it.name.length > 13 ? 17 : 21}" font-weight="800" fill="#fff">${it.name}</text><text text-anchor="middle" y="18" font-size="13" fill="#c8bfb4">${it.desc || ''}</text><text text-anchor="middle" y="44" font-size="11" fill="#8e867d">${wheel.touch ? 'toca un arma' : wheel.sticky ? 'clic para elegir' : 'suelta para elegir'}</text></svg>`;
   if (snd) tone({ freq: 640, dur: 0.035, type: 'triangle', gain: 0.07 });
 }
 function openWheel(e) { if (wheel.open || S.state !== 'playing' || renderer.xr.isPresenting) return; wheel.items = wheel.list(); wheel.sel = Math.max(0, wheel.items.findIndex(i => i.cur)); wheel.open = true; wheel.sticky = false; wheel.x = wheel.y = wheel.moved = 0; wheel.t0 = e ? e.timeStamp : 0; wheel.ctl.pointerSpeed = 0; deskHand.trig = false; wheel.el.style.display = 'flex'; $('crosshair').style.opacity = 0; drawWheel(); }
@@ -1602,6 +1603,142 @@ function wheelKey(e) {                       // true si la rueda consume la tecl
   e.preventDefault(); return true;
 }
 const wheelK = () => wheel.open ? 0.18 : 1;   // cámara lenta mientras eliges
+
+/* =========================================================================
+   TÁCTIL · BASE — sensores de movimiento y joystick virtual (común a los tres juegos)
+   Giroscopio: se usan variaciones, así que no hay deriva que corregir.
+   Sin giroscopio: el acelerómetro mide la inclinación y actúa como un joystick.
+   ========================================================================= */
+const IS_VISOR = /Quest|OculusBrowser/i.test(navigator.userAgent);
+const TOUCH_DEV = !IS_VISOR && (matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 1 && /Macintosh|iPad/i.test(navigator.userAgent)));
+let lastPointer = ''; addEventListener('pointerdown', e => { lastPointer = e.pointerType; }, true);
+const Motion = {
+  on: false, mode: '', yaw: 0, pitch: 0, tx: 0, ty: 0, _q: null, _ang: null, _t0: 0, _u: null, _n: null, _hooked: false,
+  async enable() {                          // debe llamarse dentro de un toque (iOS pide permiso)
+    if (!isSecureContext) return 'https'; const O = window.DeviceOrientationEvent, M = window.DeviceMotionEvent; if (!O && !M) return 'no';
+    try { const ask = [O, M].filter(k => k && typeof k.requestPermission === 'function').map(k => k.requestPermission()); if ((await Promise.all(ask)).some(r => r === 'denied')) return 'denegado'; } catch (e) { return 'denegado'; }
+    if (!this._hooked) { this._hooked = true; addEventListener('deviceorientation', e => this._ori(e)); addEventListener('devicemotion', e => this._acc(e)); }
+    this.on = true; this._t0 = performance.now(); this.center(); return 'ok';
+  },
+  disable() { this.on = false; this.yaw = this.pitch = this.tx = this.ty = 0; },
+  center() { this._q = null; this._n = null; this.yaw = this.pitch = this.tx = this.ty = 0; },
+  take() { const r = [this.yaw, this.pitch]; this.yaw = this.pitch = 0; return r; },
+  angle() { return ((screen.orientation && screen.orientation.angle) ?? window.orientation ?? 0) * Math.PI / 180; },
+  _ori(e) {
+    if (!this.on || e.alpha === null || e.beta === null || e.gamma === null) return; const R = Math.PI / 180, an = this.angle();
+    const mul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]], ax = (i, t) => { const q = [0, 0, 0, Math.cos(t / 2)]; q[i] = Math.sin(t / 2); return q; };
+    let q = mul(mul(ax(1, e.alpha * R), ax(0, e.beta * R)), ax(2, -e.gamma * R)); q = mul(mul(q, ax(0, -Math.PI / 2)), ax(2, -an));       // teléfono -> cámara
+    if (this._q && this._ang === an) { const p = this._q, inv = [-p[0], -p[1], -p[2], p[3]], vec = d => { const s = d[3] < 0 ? -2 : 2; return [d[0] * s, d[1] * s, d[2] * s]; }, l = vec(mul(inv, q)), w = vec(mul(q, inv));
+      if (Math.hypot(...l) < 0.7) { this.yaw += Math.sign(w[1]) * Math.min(Math.abs(w[1]) * 1.41, Math.hypot(l[1], l[2])); this.pitch += l[0]; } }
+    this._q = q; this._ang = an; this.mode = 'giro';
+  },
+  _acc(e) {
+    const a = e.accelerationIncludingGravity; if (!this.on || this.mode === 'giro' || !a || a.x === null || performance.now() - this._t0 < 1500) return; const m = Math.hypot(a.x, a.y, a.z); if (m < 3) return;
+    const an = this.angle(), c = Math.cos(an), s = Math.sin(an), v = [(a.x * c - a.y * s) / m, (a.y * c + a.x * s) / m, a.z / m]; this._u = this._u ? this._u.map((p, i) => p + (v[i] - p) * 0.25) : v; if (!this._n) this._n = this._u.slice();
+    const dz = x => { const k = Math.abs(x) - 0.045; return k > 0 ? Math.sign(x) * Math.min(1, k * 2.6) : 0; }; this.tx = -dz(this._u[0] - this._n[0]); this.ty = -dz(this._u[2] - this._n[2]); this.mode = 'inclinación';
+  },
+};
+/* Joystick flotante: aparece donde apoyas el dedo dentro de su zona. x derecha +, y arriba + */
+function virtualStick(zone, o = {}) {
+  const R = o.r || 58, st = { x: 0, y: 0, dx: 0, dy: 0, id: null, active: false }, b = document.createElement('div'), k = document.createElement('div'); b.className = 'tc-base'; k.className = 'tc-knob'; b.appendChild(k); b.style.width = b.style.height = R * 2 + 'px'; zone.appendChild(b); let cx = 0, cy = 0, lx = 0, ly = 0;
+  const rest = () => { const r = zone.getBoundingClientRect(), p = o.rest ? o.rest(r) : [r.width / 2, r.height / 2]; b.style.left = p[0] - R + 'px'; b.style.top = p[1] - R + 'px'; k.style.transform = ''; };
+  const set = (X, Y) => { let x = X - cx, y = Y - cy; const l = Math.hypot(x, y); if (l > R) { if (o.follow !== false) { cx += x * (1 - R / l); cy += y * (1 - R / l); const r = zone.getBoundingClientRect(); b.style.left = cx - r.left - R + 'px'; b.style.top = cy - r.top - R + 'px'; } x *= R / l; y *= R / l; } k.style.transform = `translate(${x}px,${y}px)`; const m = Math.min(1, l / R), d = 0.12, f = m > d ? (m - d) / (1 - d) / (Math.hypot(x, y) / R || 1) : 0; st.x = x / R * f; st.y = -y / R * f; };
+  st.begin = e => { if (st.id !== null) return false; st.id = e.pointerId; st.active = true; cx = lx = e.clientX; cy = ly = e.clientY; const r = zone.getBoundingClientRect(); b.style.left = cx - r.left - R + 'px'; b.style.top = cy - r.top - R + 'px'; b.classList.add('on'); set(cx, cy); return true; };
+  st.move = e => { if (e.pointerId !== st.id) return; st.dx += e.clientX - lx; st.dy += e.clientY - ly; lx = e.clientX; ly = e.clientY; set(lx, ly); };
+  st.end = e => { if (e && e.pointerId !== st.id) return; st.id = null; st.active = false; st.x = st.y = st.dx = st.dy = 0; b.classList.remove('on'); rest(); };
+  st.rest = rest; zone.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; e.preventDefault(); if (st.begin(e)) try { zone.setPointerCapture(e.pointerId); } catch (_) { } }); zone.addEventListener('pointermove', st.move); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(n, st.end); rest(); return st;
+}
+/* Botón que responde al apoyar el dedo; opcionalmente arrastra un joystick (disparar y apuntar con el mismo pulgar) */
+function holdButton(el, down, up, stick) {
+  let id = null; el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (id !== null) return; id = e.pointerId; try { el.setPointerCapture(id); } catch (_) { } el.classList.add('on'); if (stick) stick.begin(e); down && down(e); });
+  if (stick) el.addEventListener('pointermove', e => { if (e.pointerId === id) stick.move(e); });
+  const fin = e => { if (e.pointerId !== id) return; id = null; el.classList.remove('on'); if (stick) stick.end(e); up && up(e); }; for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(n, fin);
+}
+const TC_CSS = `
+.tc,.tc *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none;box-sizing:border-box}
+.tc-base{position:absolute;border-radius:50%;border:2px solid rgba(255,255,255,.28);background:rgba(10,10,14,.22);pointer-events:none;opacity:.65}
+.tc-base.on{opacity:1;border-color:var(--tc)}
+.tc-knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:rgba(255,255,255,.34);border:2px solid rgba(255,255,255,.55)}
+.tc-base.on .tc-knob{background:var(--tc)}
+.tc-b{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.42);background:rgba(12,12,16,.5);color:#fff;font:700 11px/1.1 system-ui,sans-serif;pointer-events:auto}
+.tc-b svg{width:46%;height:46%;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.tc-b.on,.tc-b.act{background:var(--tc);color:#140c04;border-color:#fff}
+.tc-b.fire{background:rgba(196,40,28,.62)}.tc-b.fire.on{background:#ff5a3c;color:#fff}`;
+const TC_ICON = {
+  fire: '<circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>', pause: '<path d="M8 5v14M16 5v14"/>', giro: '<ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="4" ry="10"/><circle cx="12" cy="12" r="1.4"/>', reload: '<path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v5h-5"/>',
+  bomb: '<circle cx="11" cy="14.5" r="6.5"/><path d="M14 8.6l2-3.4 4 1.6"/>', rocket: '<path d="M12 2c4 3.4 4.6 8 3.4 13H8.6C7.4 10 8 5.4 12 2zM8.6 13L5 18l4-.6M15.4 13L19 18l-4-.6M12 18.500v3.500"/>', swap: '<path d="M4 8h14l-4-4M20 16H6l4 4"/>', sound: '<path d="M4 9v6h4l5 4V5L8 9zM16.500 9a4 4 0 0 1 0 6"/>', menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+};
+const tcIcon = n => `<svg viewBox="0 0 24 24">${TC_ICON[n]}</svg>`;
+const MOTION_MSG = { https: 'EL GIROSCOPIO NECESITA HTTPS', no: 'SIN SENSOR DE MOVIMIENTO', denegado: 'PERMISO DE MOVIMIENTO DENEGADO' };
+
+/* =========================================================================
+   TÁCTIL · 3D — joystick de mover, joystick de apuntar, botones, giroscopio, ayuda de puntería y ajustes
+   ========================================================================= */
+const Touch = { on: false, mx: 0, mz: 0, fires: 0, cfg: null, el: null, hold: 0, pr: 0, qa: 0, qn: 0, set: { giro: true, swipe: false, sens: 1, auto: false } };
+try { Object.assign(Touch.set, JSON.parse(localStorage.getItem('juegos-tactil') || '{}')); } catch (e) { /* sin almacenamiento */ }
+const PLAY_LABEL = TOUCH_DEV ? 'JUGAR' : 'JUGAR EN ESCRITORIO';
+function initTouch(cfg) {
+  const T = Touch, C = cfg.controls; T.cfg = cfg; const css = document.createElement('style');
+  css.textContent = TC_CSS + `
+#tc{position:fixed;inset:0;z-index:7;display:none;--tc:${cfg.accent}}body.touch #tc.play{display:block}
+#tc .z{position:absolute;bottom:0;top:64px}#tc .l{left:0;width:42%}#tc .r{right:0;width:58%}
+#tc-top{position:absolute;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:12px}#tc-top .tc-b{position:static;width:44px;height:44px}
+#tc-ars{left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);width:auto;min-width:132px;height:50px;border-radius:25px;padding:0 18px;font-size:13px;white-space:nowrap}
+#tc-ars small{font-weight:600;font-size:11px;color:#ddd;opacity:.9}
+#tc-set{display:none;flex-wrap:wrap;gap:8px;justify-content:center;margin:16px 0 0}body.touchdev #tc-set{display:flex}
+#tc-set button{min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid ${cfg.accent};background:#0b0605aa;color:#f3e6d2;font:600 12.5px system-ui,sans-serif}#tc-set button.act{background:${cfg.accent};color:#160c04}
+body.touchdev .kb,body.touchdev #not-supported,body.touch #hint,body.touch #d-hint{display:none!important}body:not(.touchdev) .tch{display:none!important}
+body.touchdev #ov-grid{display:none!important}.overlay{align-items:safe center!important}
+#tc-rot{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);padding:10px 16px;border-radius:8px;background:#000a;color:#fff;font:600 14px system-ui,sans-serif;pointer-events:none;display:none;text-align:center;width:max-content}
+@media(orientation:portrait){#tc-rot.show{display:block}#tc .r .tc-base:not(.on){opacity:0}#tc-ars{bottom:auto!important;top:calc(150px + env(safe-area-inset-top))}}
+@media(max-height:480px){body.touchdev .lede{display:none}#tc-set{margin-top:12px}.sign{padding:16px 20px!important}.sign h1{font-size:26px!important;margin-bottom:6px!important}.sign .lede{margin-bottom:10px!important}.bigscore{font-size:44px!important}.stats{margin:8px 0 12px!important}}` + (cfg.css || ''); document.head.appendChild(css);
+  if (TOUCH_DEV) document.body.classList.add('touchdev');
+  const el = document.createElement('div'); el.id = 'tc'; el.className = 'tc'; T.el = el; const B = (id, ic, cls, st, txt = '') => `<button class="tc-b ${cls || ''}" id="${id}" aria-label="${id.slice(3)}" style="${st || ''}">${ic ? tcIcon(ic) : ''}${txt}</button>`;
+  el.innerHTML = `<div class="z l"></div><div class="z r"></div><div id="tc-top">${B('tc-pausa', 'pause')}${B('tc-giro', 'giro')}</div>${cfg.buttons.map(b => B(b.id, b.icon, b.cls, b.css, b.txt ? `<span>${b.txt}</span>` : '')).join('')}${B('tc-ars', '', '', '', '')}<div id="tc-rot">Gira el teléfono para ver mejor</div>`; document.body.appendChild(el);
+  for (const n of ['touchstart', 'touchmove', 'touchend', 'contextmenu']) el.addEventListener(n, e => e.preventDefault(), { passive: false });
+  T.L = virtualStick(el.querySelector('.l'), { rest: r => [Math.max(84, r.width * 0.3), r.height - (innerHeight > innerWidth ? 104 : 84)] }); T.R = virtualStick(el.querySelector('.r'), { rest: r => [r.width - 200, r.height - 76] }); if (!cfg.move) el.querySelector('.l').firstChild.style.display = 'none';
+  const btn = id => document.getElementById(id);
+  for (const b of cfg.buttons) holdButton(btn(b.id), () => { if (b.fire) T.fires++; b.down && b.down(); }, () => { if (b.fire) T.fires = Math.max(0, T.fires - 1); b.up && b.up(); }, b.drag ? T.R : null);
+  holdButton(btn('tc-pausa'), null, () => C.unlock()); holdButton(btn('tc-ars'), null, () => { if (!wheel.open) toggleWheel(); }); { const b = btn('tc-giro'), f = () => setGiro(!Motion.on); b.addEventListener('touchend', f); b.addEventListener('click', f); }
+  // rueda de armas con el dedo
+  const at = e => { const r = wheel.el.firstChild.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2, d = Math.hypot(x, y) / r.width * 560, n = wheel.items.length; return d < 90 || d > 300 ? -1 : ((Math.round(Math.atan2(x, -y) / (Math.PI * 2) * n) % n) + n) % n; };
+  for (const n of ['pointerdown', 'pointermove']) wheel.el.addEventListener(n, e => { if (!T.on || !wheel.open) return; e.preventDefault(); const i = at(e); if (i >= 0 && i !== wheel.sel) { wheel.sel = i; drawWheel(true); } }); wheel.el.addEventListener('pointerup', e => { if (T.on && wheel.open) closeWheel(at(e) >= 0); });
+  // ajustes en el menú y en la pausa
+  const s = document.createElement('div'); s.id = 'tc-set'; const row = document.querySelector('#overlay .row'); row.after(s); const paint = () => { s.innerHTML = ''; for (const [t, on, f] of [['Giroscopio: ' + (T.set.giro ? 'sí' : 'no'), T.set.giro, () => { T.set.giro = !T.set.giro; }], ['Apuntar: ' + (T.set.swipe ? 'deslizar' : 'joystick'), 0, () => { T.set.swipe = !T.set.swipe; }], ['Sensibilidad: ' + ['baja', 'media', 'alta'][T.set.sens], 0, () => { T.set.sens = (T.set.sens + 1) % 3; }], ['Disparo automático: ' + (T.set.auto ? 'sí' : 'no'), T.set.auto, () => { T.set.auto = !T.set.auto; }]]) { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.className = on ? 'act' : ''; b.onclick = () => { f(); saveTouch(); paint(); }; s.appendChild(b); } }; T.paint = paint; paint();
+  for (const id of ['desktop-start', 'desktop-restart']) $(id).addEventListener('click', e => { if (IS_VISOR || (!/touch|pen/.test(lastPointer) && !T.force)) { leaveTouch(); return; } e.stopImmediatePropagation(); ensureAudio(); enterTouch(); }, true);
+  const pause = () => { if (T.on && C.isLocked) C.unlock(); }; document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }); document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) pause(); });
+  addEventListener('resize', () => setTimeout(fitTouch, 60)); if (navigator.xr && TOUCH_DEV) navigator.xr.isSessionSupported('immersive-vr').then(v => { if (!v) $('vr-button-slot').style.display = 'none'; }).catch(() => { });
+}
+function saveTouch() { try { localStorage.setItem('juegos-tactil', JSON.stringify(Touch.set)); } catch (e) { /* ignorar */ } }
+async function setGiro(v, quiet) {
+  if (!v) { Motion.disable(); Touch.set.giro = false; } else { const r = await Motion.enable(); if (r !== 'ok') { if (!quiet) Touch.cfg.say(MOTION_MSG[r]); } else { Touch.set.giro = true; if (!quiet) Touch.cfg.say('GIROSCOPIO ACTIVO'); const t0 = Motion._t0; setTimeout(() => { if (Motion.on && !Motion.mode && t0 === Motion._t0) { Motion.disable(); Touch.cfg.say(MOTION_MSG.no); document.getElementById('tc-giro').classList.remove('act'); } }, 3500); } }
+  document.getElementById('tc-giro').classList.toggle('act', Motion.on); saveTouch(); Touch.paint();
+}
+function enterTouch() {
+  const T = Touch, C = T.cfg.controls; if (!T.on) { T.on = true; document.body.classList.add('touch'); T._lock = C.lock; T._unlock = C.unlock; C.unlock = () => { if (!C.isLocked) return; C.isLocked = false; T.release(); T.el.classList.remove('play'); C.dispatchEvent({ type: 'unlock' }); }; wheel.el.style.pointerEvents = 'auto'; wheel.touch = true; T.pr = Math.min(devicePixelRatio, 1.5); }
+  if (T.set.giro) { if (Motion.on) Motion.center(); else setGiro(true, true); }
+  const de = document.documentElement; if (!document.fullscreenElement && de.requestFullscreen) de.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => { })).catch(() => { });
+  C.isLocked = true; T.el.classList.add('play'); fitTouch(); const r = document.getElementById('tc-rot'); r.classList.add('show'); setTimeout(() => r.classList.remove('show'), 4000); C.dispatchEvent({ type: 'lock' });
+}
+function leaveTouch() { const T = Touch; if (!T.on) return; T.on = false; const C = T.cfg.controls; delete C.unlock; delete C.lock; document.body.classList.remove('touch'); wheel.el.style.pointerEvents = 'none'; wheel.touch = false; Motion.disable(); fitTouch(); }
+Touch.release = () => { Touch.fires = 0; Touch.L.end(); Touch.R.end(); Touch.mx = Touch.mz = 0; };
+function fitTouch() { const T = Touch; if (renderer.xr.isPresenting) return; const f = T.cfg.fov; camera.fov = T.on && innerWidth < innerHeight ? Math.min(100, f * 1.35) : f; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); if (T.on && !HQ.on) { renderer.setPixelRatio(T.pr); renderer.setSize(innerWidth, innerHeight); } T.L.rest(); T.R.rest(); }
+const _te = new THREE.Euler(0, 0, 0, 'YXZ'), _tv = new THREE.Vector3();
+function updateTouch(dt, active) {
+  const T = Touch; if (!T.on) return; if (!active || wheel.open || !T.cfg.controls.isLocked) { T.mx = T.mz = 0; Motion.take(); T.R.dx = T.R.dy = 0; return; }
+  T.mx = T.cfg.move ? T.L.x : 0; T.mz = T.cfg.move ? -T.L.y : 0; const k = [0.62, 1, 1.5][T.set.sens], R = T.R, m = Math.hypot(R.x, R.y); let yaw = 0, pit = 0;
+  _te.setFromQuaternion(camera.quaternion); camera.getWorldPosition(_tv); let best = 0.3, ey = 9, ex = 9; for (const [x, y, z] of T.cfg.targets()) { const dx = x - _tv.x, dy = y - _tv.y, dz = z - _tv.z, d = Math.hypot(dx, dz), a = wrapPi(Math.atan2(-dx, -dz) - _te.y), b = Math.atan2(dy, d) - _te.x, e = Math.hypot(a, b * 0.7); if (e < best) { best = e; ey = a; ex = b; } }
+  if (T.set.swipe) { yaw -= R.dx * 0.0052 * k; pit -= R.dy * 0.0042 * k; } else if (m > 0) { T.hold = m > 0.92 ? Math.min(1, T.hold + dt * 1.8) : 0; const v = Math.pow(m, 0.7) * (best < 0.11 ? 0.55 : 1) * k * dt; yaw -= R.x * v * (2.3 + 1.7 * T.hold); pit += R.y * v * 1.55; } else T.hold = 0; R.dx = R.dy = 0;
+  if (Motion.on) { const g = Motion.take(), q = [1, 1.6, 2.4][T.set.sens]; yaw += g[0] * q; pit += g[1] * q; if (Motion.mode === 'inclinación') { yaw -= Motion.tx * 2.2 * k * dt; pit += Motion.ty * 1.4 * k * dt; } }
+  if (best < 0.15 && (Math.abs(yaw) + Math.abs(pit) > 1e-4 || T.fires || T.set.auto)) { const a = 1 - Math.exp(-dt * T.cfg.assist); yaw += ey * a; pit += ex * a; }       // imán suave cerca del blanco
+  _te.y += yaw; _te.x = clamp(_te.x + pit, -1.35, 1.35); _te.z = 0; camera.quaternion.setFromEuler(_te); camera.updateMatrixWorld(true);
+  T.best = Math.hypot(ey, ex) ; const h = deskHand, f = T.fires > 0 || (T.set.auto && T.cfg.aimed()); h.trig = f; if (f) h.fresh = true;
+  const a = T.cfg.weapon(), key = a.join('|'); if (T.wk !== key) { T.wk = key; document.getElementById('tc-ars').innerHTML = `${a[0]}<small>${a[1]}</small>`; if (a[2]) document.getElementById(a[2]).lastChild.textContent = a[3]; }
+}
+function touchQuality(dt) {                 // resolución dinámica en móviles
+  const T = Touch; if (!T.on || HQ.on || dt > 0.4 || !T.cfg.controls.isLocked) return; T.qa += dt; if (++T.qn < 60) return; const ms = T.qa / T.qn * 1000; T.qa = T.qn = 0; if (ms > 25 && T.pr > 0.7) { T.pr = Math.max(0.7, T.pr - 0.2); fitTouch(); }
+}
+function buzz(s, ms) { if (Touch.on && s >= 0.45 && navigator.vibrate) navigator.vibrate(Math.min(120, Math.round(ms * s))); }
 
 /* =========================================================================
    JUEGO — estados, oleadas, jugador, entrada VR/escritorio, bucle
@@ -1687,7 +1824,7 @@ function updateMovement(dt) {
       if (h.src.handedness === 'left') { if (Math.abs(ax) > 0.15) mx = ax; if (Math.abs(ay) > 0.15) mz = ay; }
       else { if (Math.abs(ax) > 0.7 && !h.turned) { h.turned = true; snapTurn(-Math.sign(ax) * Math.PI / 6); } else if (Math.abs(ax) < 0.35) h.turned = false; }
     }
-  } else { if (keys.KeyW || S.autoWalk) mz -= 1; if (keys.KeyS) mz += 1; if (keys.KeyA) mx -= 1; if (keys.KeyD) mx += 1; }
+  } else { if (keys.KeyW || S.autoWalk) mz -= 1; if (keys.KeyS) mz += 1; if (keys.KeyA) mx -= 1; if (keys.KeyD) mx += 1; mx += Touch.mx; mz += Touch.mz; }
   const l = Math.hypot(mx, mz); if (l < 0.01) return; if (l > 1) { mx /= l; mz /= l; }
   const yaw = Math.atan2(CAMF.x, CAMF.z), sp = (renderer.xr.isPresenting ? 2.4 : 3.6) * (S.bile > 0 ? 0.75 : 1) * dt, s = Math.sin(yaw), c = Math.cos(yaw);
   moveRig((-mz * s - mx * c) * sp, (-mz * c + mx * s) * sp);
@@ -1760,12 +1897,23 @@ function setupDesktop() {
   addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'Enter') { if (controls.isLocked) e.preventDefault(); deskHand.trig = false; } if (e.code === 'KeyF') releaseGrab(deskHand); });
   addEventListener('blur', () => { for (const k in keys) keys[k] = false; deskHand.trig = false; S.autoWalk = false; });
 }
+function setupTouch() {
+  initTouch({ controls, accent: '#f0a437', fov: 75, move: true, assist: 7, say: t => banner(t, '', 1.6, '#f0a437'),
+    buttons: [
+      { id: 'tc-fuego', icon: 'fire', cls: 'fire', css: 'right:calc(26px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));width:88px;height:88px', fire: true, drag: true },
+      { id: 'tc-lanzar', icon: 'bomb', txt: 'x3', css: 'right:calc(24px + env(safe-area-inset-right));bottom:calc(132px + env(safe-area-inset-bottom));width:64px;height:64px', drag: true, down: () => startGrab(deskHand), up: () => releaseGrab(deskHand) },
+      { id: 'tc-recargar', icon: 'reload', css: 'right:calc(100px + env(safe-area-inset-right));bottom:calc(122px + env(safe-area-inset-bottom));width:54px;height:54px', down: () => startReload(deskHand) },
+      { id: 'tc-granada', icon: 'swap', css: 'right:calc(30px + env(safe-area-inset-right));bottom:calc(208px + env(safe-area-inset-bottom));width:50px;height:50px', down: () => cycleThrow() }],
+    targets: () => zombies.filter(Z => Z.hd && Z.state !== 'dying' && Z.state !== 'dead' && Math.hypot(Z.hd[3] - CAMP.x, Z.hd[5] - CAMP.z) < 34).map(Z => [Z.hd[3], Z.hd[4] + 0.08, Z.hd[5]]),
+    aimed: () => Touch.best < 0.05 && !deskHand.grab, weapon: () => { const w = WEAPONS[deskHand.wi], r = w.ammo === 'pistol' ? '∞' : Math.round(S.ammo[w.ammo]); return [w.name, w.flame ? r : deskHand.mag[deskHand.wi] + ' / ' + r, 'tc-lanzar', 'x' + S.th[S.thSel]]; },
+    css: `body.touch #hud-desktop .br{display:none}body.touch #hud-desktop .bl{bottom:auto;top:calc(62px + env(safe-area-inset-top));left:calc(18px + env(safe-area-inset-left))}body.touch #hud-desktop .tl{left:calc(18px + env(safe-area-inset-left))}body.touch #hud-desktop .tr{right:calc(18px + env(safe-area-inset-right))}body.touch #hpbar{width:min(170px,38vw)}body.touch #hud-desktop .v{font-size:24px}@media(orientation:portrait){#tc-top{top:calc(206px + env(safe-area-inset-top))}}` });
+}
 function showDesktopGameOver() {
   $('go-score').textContent = fmt(S.score); $('go-rank').textContent = rankOf(S.score).toUpperCase(); $('go-record').textContent = S.newRecord ? '¡NUEVO RÉCORD!' : 'RÉCORD ' + fmt(S.best);
   $('go-wave').textContent = S.wave; $('go-kills').textContent = S.kills; $('go-head').textContent = S.headshots; $('go-combo').textContent = S.bestCombo;
   $('overlay-gameover').classList.remove('hidden'); $('overlay').classList.add('hidden'); $('hud-desktop').style.display = 'none'; $('crosshair').style.display = 'none';
 }
-function resetMenu() { $('ov-title').innerHTML = 'MUERTOS DE<br>LA <em>CALLE 9</em>'; $('desktop-start').textContent = 'JUGAR EN ESCRITORIO'; $('ov-lede').style.display = $('ov-grid').style.display = ''; $('ov-best').textContent = S.best > 0 ? 'RÉCORD  ' + fmt(S.best) : ''; }
+function resetMenu() { $('ov-title').innerHTML = 'MUERTOS DE<br>LA <em>CALLE 9</em>'; $('desktop-start').textContent = PLAY_LABEL; $('ov-lede').style.display = $('ov-grid').style.display = ''; $('ov-best').textContent = S.best > 0 ? 'RÉCORD  ' + fmt(S.best) : ''; }
 function goMenu() { resetRun(); S.state = 'menu'; if (renderer.xr.isPresenting) { rig.updateMatrixWorld(true); camera.getWorldPosition(CAMP); camera.getWorldQuaternion(CAMQ); CAMF.set(0, 0, -1).applyQuaternion(CAMQ); showPanel(menuPanel); } }
 function setupVR() {
   $('desktop-start').style.display = 'inline-block'; if (!navigator.xr) { $('not-supported').style.display = 'block'; return; }
@@ -1781,7 +1929,7 @@ function stepAll(raw) {
   if (S.slowT > 0) { S.slowT -= raw; if (S.slowT <= 0) S.timeScale = 1; }
   const dt = paused ? 0 : raw * S.timeScale * wheelK(); S.dtLast = dt;
   if (!pres) { const j = S.shake || 0; camera.position.set(rand(-j, j), CFG.eye + rand(-j, j), rand(-j, j)); } S.shake = (S.shake || 0) * Math.max(0, 1 - raw * 9);
-  if (!paused) updateKeyLook(raw); updateMovement(dt); rig.updateMatrixWorld(true); camera.getWorldPosition(CAMP); camera.getWorldQuaternion(CAMQ); CAMF.set(0, 0, -1).applyQuaternion(CAMQ);
+  if (!paused) { updateKeyLook(raw); updateTouch(raw, S.state === 'playing' || S.state === 'countdown'); } updateMovement(dt); rig.updateMatrixWorld(true); camera.getWorldPosition(CAMP); camera.getWorldQuaternion(CAMQ); CAMF.set(0, 0, -1).applyQuaternion(CAMQ);
   if (pres) ptScale.value = 820; else { renderer.getDrawingBufferSize(V1); ptScale.value = V1.y * 0.5 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)); }
   if (paused) { return; }
   if (S.menuT > 0 && pres) { S.menuT -= raw; if (S.menuT <= 0 && S.state === 'menu') showPanel(menuPanel); }
@@ -1822,7 +1970,7 @@ function setQuality(l, silent) {          // 3 ultra · 2 alta · 1 media (sin r
 }
 function setShadows(on) { moon.castShadow = on && HQ.on && qLevel > 0; LIGHTS.torch.castShadow = on && HQ.on && qLevel > 1; }
 function autoQuality(dt) { if (!HQ.on || !qAuto || renderer.xr.isPresenting || document.hidden || dt > 0.4) return; qAcc += dt; if (++qN < 70) return; const ms = qAcc / qN * 1000; qAcc = qN = 0; if (ms > 27 && qLevel > 0) setQuality(qLevel - 1, true); }
-function tick() { const d = clockT.getDelta(); stepAll(Math.min(d, 0.05)); draw(); autoQuality(d); }
+function tick() { const d = clockT.getDelta(); stepAll(Math.min(d, 0.05)); draw(); autoQuality(d); touchQuality(d); }
 
 async function init() {
   const bar = $('load-fill'); await loadAssets(p => { bar.style.width = (p * 100).toFixed(0) + '%'; });
@@ -1831,13 +1979,13 @@ async function init() {
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.35; renderer.shadowMap.enabled = HQ.on; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.xr.enabled = true; try { renderer.xr.setFoveation(IS_QUEST ? 1 : 0.5); } catch (e) { /* opcional */ }
   clockT = new THREE.Clock(); GUN_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.65, envMapIntensity: 1.2 });
   buildTextures(Math.min(8, renderer.capabilities.getMaxAnisotropy())); buildWorld(); buildFX(); GUN_MAT.map = TEX.metal; GUN_MAT.roughness = 0.46; GUN_MAT.envMapIntensity = 0.7; buildZombies(); buildHandGeo(); buildThrown(); buildPopups(); buildBanner(); buildHUD(); buildVignette(); buildPanels();
-  setupControllers(); setupDesktop(); setupVR(); resetMenu(); resetRun(); S.state = 'menu';
+  setupControllers(); setupDesktop(); setupTouch(); setupVR(); resetMenu(); resetRun(); S.state = 'menu';
   addEventListener('resize', () => { if (renderer.xr.isPresenting) return; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); if (composer) { return setQuality(qLevel, true); const z = renderer.getDrawingBufferSize(new THREE.Vector2()); composer.setPixelRatio(1); composer.setSize(z.x, z.y); mirror.rt.setSize(z.x >> 1, z.y >> 1); } });
   if (document.fonts) Promise.all([document.fonts.load('40px Bungee'), document.fonts.load('800 30px Inter')]).then(() => { hudDirty = true; for (const h of hands) h.plate.key = ''; if (activePanel) activePanel.redraw(); }).catch(() => {});
   if (HQ.on) { initMirror2(); buildPost(); setQuality(3, true); }
   renderer.compile(scene, camera); $('loading').classList.add('hidden');
   renderer.setAnimationLoop(tick);
-  if (DEBUG) window.__D = { S, THREE, scene, camera, renderer, rig, hands, zombies, pickups, thrown, firePools, WEAPONS, TYPES, wheel, spawnZombie, startGame, startWave, equip, startGrab, releaseGrab, hurtPlayer, die, stepAll, menuPanel, overPanel, deskHand, controls, handPose, explode, igniteArea, clearZombies, CAMP,
+  if (DEBUG) window.__D = { Touch, Motion, S, THREE, scene, camera, renderer, rig, hands, zombies, pickups, thrown, firePools, WEAPONS, TYPES, wheel, spawnZombie, startGame, startWave, equip, startGrab, releaseGrab, hurtPlayer, die, stepAll, menuPanel, overPanel, deskHand, controls, handPose, explode, igniteArea, clearZombies, CAMP,
     sim(sec, step = 1 / 30) { const n = Math.round(sec / step); for (let i = 0; i < n; i++) stepAll(step); }, draw, AV, Q: HQ, stop() { renderer.setAnimationLoop(null); } };
 }
 init();
